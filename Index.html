@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>เขาวงกตวิทย์ฯ</title>
+<meta name="claude:search" content="เกมเขาวงกตมุมมองบุคคลที่สาม 5 ด่าน เล่นด้วยปุ่มลูกศรหรือ WASD แต่ละด่านมีวัตถุพิเศษให้ตอบคำถามวิทยาศาสตร์ระดับมัธยมเพื่อรับความสามารถพิเศษ เช่น เส้นนำทาง เดินทะลุกำแพง และเพิ่มความเร็ว เกมคลายเครียดสไตล์ maze puzzle">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10131c;--card:#1b2030;--tx:#e8ecf6;--mu:#9aa4bd;--ac:#5eead4;--ac2:#fbbf24;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef2f9;--card:#fff;--tx:#1a2133;--mu:#5b6682;--ac:#0d9488;--ac2:#b45309}}
+:root[data-theme="light"]{--bg:#eef2f9;--card:#fff;--tx:#1a2133;--mu:#5b6682;--ac:#0d9488;--ac2:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Prompt',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+.card{background:var(--card);border-radius:16px;padding:24px;max-width:460px;width:100%;text-align:center;box-shadow:0 8px 30px #0004}
+h1{margin:0 0 6px;font-size:28px}p{color:var(--mu);margin:6px 0 16px}
+input{width:100%;padding:12px;border-radius:10px;border:2px solid var(--mu);background:transparent;color:var(--tx);font:inherit;text-align:center;margin-bottom:12px}
+button{font:inherit;background:var(--ac);color:#06201c;border:0;border-radius:10px;padding:11px 22px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+#game{display:none;width:100%;max-width:720px}
+#hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;margin-bottom:6px}
+#hud span{background:var(--card);padding:4px 10px;border-radius:20px}
+canvas{width:100%;border-radius:12px;background:#0b0e16;display:block;touch-action:none}
+.ov{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+.opt{display:block;width:100%;margin:8px 0;background:transparent;color:var(--tx);border:2px solid var(--mu);text-align:left}
+.opt:hover{border-color:var(--ac)}
+.ok{border-color:#22c55e!important;background:#22c55e33!important}.no{border-color:#ef4444!important;background:#ef444433!important}
+small{color:var(--mu)}
+</style></head><body>
+<div class="card" id="start">
+<h1>🌀 เขาวงกตวิทย์ฯ</h1>
+<p>หาทางออกให้ครบ 5 ด่าน และตอบคำถามวิทยาศาสตร์ที่วัตถุพิเศษ ✨ เพื่อรับพลัง</p>
+<input id="name" maxlength="20" placeholder="ใส่ชื่อของคุณ (ชื่ออะไรก็ได้)">
+<button id="go">▶ เริ่มเกม</button>
+<p><small>เดินด้วยปุ่มลูกศร หรือ W A S D</small></p>
+</div>
+<div id="game">
+<div id="hud"><span id="hn"></span><span id="hl"></span><span id="hp"></span><span id="ht">⏱ 00:00</span><button id="mu" style="padding:4px 12px">🔊</button><button id="ex" style="padding:4px 14px;background:#ef4444;color:#fff">⎋ ออกจากเกม</button></div>
+<canvas id="cv" width="640" height="480"></canvas>
+<p style="text-align:center"><small>ลูกศร / WASD เพื่อเดิน • ✨ = วัตถุพิเศษ (ตอบคำถามรับพลัง) • 🟩 = ทางออก</small></p>
+</div>
+<div class="ov" id="ov"><div class="card" id="oc"></div></div>
+<script>
+const Q=[
+[["ส่วนของเซลล์พืชที่ใช้สังเคราะห์ด้วยแสงคือข้อใด",["ไมโทคอนเดรีย","คลอโรพลาสต์","นิวเคลียส","ไรโบโซม"],1],["น้ำบริสุทธิ์เดือดที่กี่องศาเซลเซียส (ความดันปกติ)",["50","80","100","120"],2],["พืชใช้ก๊าซใดในการสังเคราะห์ด้วยแสง",["ออกซิเจน","คาร์บอนไดออกไซด์","ไนโตรเจน","ไฮโดรเจน"],1]],
+[["หน่วย SI ของแรงคือข้อใด",["จูล","นิวตัน","วัตต์","พาสคาล"],1],["ธาตุที่มีสัญลักษณ์ Na คือธาตุใด",["โซเดียม","ไนโตรเจน","นีออน","นิกเกิล"],0],["อวัยวะใดทำหน้าที่กรองของเสียออกจากเลือดและสร้างปัสสาวะ",["ตับ","ปอด","ไต","ม้าม"],2]],
+[["สูตรเคมีของน้ำตาลกลูโคสคือข้อใด",["C6H12O6","CO2","H2O","NaCl"],0],["สารละลายที่เป็นกรดมีค่า pH เป็นอย่างไร",["มากกว่า 7","เท่ากับ 7","น้อยกว่า 7","เท่ากับ 14"],2],["v = s / t เป็นสูตรหาปริมาณใด",["อัตราเร็ว","ความเร่ง","แรง","งาน"],0]],
+[["กฎการเคลื่อนที่ข้อที่ 3 ของนิวตันกล่าวว่าอย่างไร",["F = ma","แรงกิริยาเท่ากับแรงปฏิกิริยา แต่ทิศตรงข้าม","วัตถุหยุดนิ่งจะคงอยู่นิ่ง","พลังงานไม่สูญหาย"],1],["DNA ย่อมาจากข้อใด",["Deoxyribonucleic acid","Dinitro acid","Diribonucleic acid","Dioxy nitrogen acid"],0],["ปฏิกิริยาระหว่างกรดกับเบสได้ผลิตภัณฑ์เป็นอะไร",["เกลือและน้ำ","ก๊าซไฮโดรเจน","น้ำมัน","โลหะ"],0]],
+[["แสงเดินทางได้เร็วที่สุดในตัวกลางใด",["สูญญากาศ","น้ำ","แก้ว","เหล็ก"],0],["ไอโซโทปคืออะตอมของธาตุเดียวกันที่มีจำนวนอะไรต่างกัน",["โปรตอน","นิวตรอน","อิเล็กตรอน","เลขอะตอม"],1],["กฎของโอห์มคือข้อใด (R = ความต้านทาน)",["R = V / I","R = I / V","R = V × I","R = V + I"],0]]
+];
+const AB=["path","wall","speed","path","wall"];
+const ABN={path:"🧭 เส้นนำทางสู่ทางออก",wall:"👻 เดินทะลุกำแพง 2 ครั้ง",speed:"⚡ เร็วขึ้น"};
+const SZ=[6,9,12,16,20],T=40;
+const $=id=>document.getElementById(id),cv=$("cv"),cx=cv.getContext("2d");
+let name,lv,G,W,H,P,ex,orb,ghost,speed,path,steps=0,t0,busy=false,done=false,keys=[],last=0,rx,ry;
+function gen(n){W=H=2*n+1;G=Array.from({length:H},()=>Array(W).fill(1));
+const st=[[1,1]];G[1][1]=0;
+while(st.length){const[x,y]=st[st.length-1];const d=[[2,0],[-2,0],[0,2],[0,-2]].filter(([a,b])=>{const X=x+a,Y=y+b;return X>0&&Y>0&&X<W-1&&Y<H-1&&G[Y][X]})
+if(!d.length){st.pop();continue}const[a,b]=d[Math.random()*d.length|0];G[y+b/2][x+a/2]=0;G[y+b][x+a]=0;st.push([x+a,y+b])}}
+function startLevel(){gen(SZ[lv]);P={x:1,y:1};rx=1;ry=1;ex={x:W-2,y:H-2};ghost=0;speed=false;path=false;
+let c=[];for(let y=1;y<H;y+=2)for(let x=1;x<W;x+=2)if(x+y>(W)*0.7&&!(x==ex.x&&y==ex.y))c.push({x,y});
+orb=c[Math.random()*c.length|0];orb.on=true;busy=false;hud()}
+function hud(){$("hn").textContent="👤 "+name;$("hl").textContent="ด่าน "+(lv+1)+"/5";
+$("hp").textContent=[path?"🧭":"",ghost?"👻×"+ghost:"",speed?"⚡":""].join(" ")||"ยังไม่มีพลัง"}
+function bfs(){const q=[[P.x,P.y]],pr={};pr[P.x+","+P.y]=null;
+while(q.length){const[x,y]=q.shift();if(x==ex.x&&y==ex.y)break;
+for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+","+Y;if(G[Y]&&G[Y][X]===0&&!(k in pr)){pr[k]=[x,y];q.push([X,Y])}}}
+const r=[];let k=ex.x+","+ex.y;while(k&&k in pr){const[x,y]=k.split(",").map(Number);r.push([x,y]);const p=pr[k];k=p?p[0]+","+p[1]:null}return r}
+function move(dx,dy){if(busy)return;const nx=P.x+dx,ny=P.y+dy;
+if(nx<=0||ny<=0||nx>=W-1||ny>=H-1)return;
+if(G[ny][nx]){if(G[P.y][P.x]===0){if(ghost<=0)return;ghost--}}
+P.x=nx;P.y=ny;steps++;
+if(orb.on&&P.x==orb.x&&P.y==orb.y){orb.on=false;ask()}
+else if(P.x==ex.x&&P.y==ex.y)win();hud()}
+let tm=0,pt=0;
+function loop(ts){requestAnimationFrame(loop);const dt=ts-pt;pt=ts;if(!G||done)return;if(!busy&&dt<200){tm+=dt;const s=tm/1000|0;$("ht").textContent="⏱ "+String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+const d=keys[keys.length-1];if(d&&ts-last>(speed?85:150)){last=ts;move(...d)}
+rx+=(P.x-rx)*.35;ry+=(P.y-ry)*.35;draw(ts)}
+function draw(ts){const w=cv.width,h=cv.height;cx.fillStyle="#0b0e16";cx.fillRect(0,0,w,h);
+let ox=W*T<=w?(w-W*T)/2:Math.min(0,Math.max(w-W*T,w/2-(rx+.5)*T));
+let oy=H*T<=h?(h-H*T)/2:Math.min(0,Math.max(h-H*T,h/2-(ry+.5)*T));
+cx.save();cx.translate(ox,oy);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){cx.fillStyle=G[y][x]?"#2f3b66":"#161b2a";cx.fillRect(x*T,y*T,T,T);if(G[y][x]){cx.fillStyle="#3d4c85";cx.fillRect(x*T,y*T,T,5)}}
+cx.fillStyle="#22c55e";cx.fillRect(ex.x*T+4,ex.y*T+4,T-8,T-8);cx.font="22px serif";cx.textAlign="center";cx.textBaseline="middle";cx.fillText("🏁",ex.x*T+T/2,ex.y*T+T/2+1);
+if(path){const p=bfs();cx.strokeStyle="#fbbf24";cx.lineWidth=6;cx.lineCap="round";cx.lineJoin="round";cx.beginPath();p.forEach(([x,y],i)=>i?cx.lineTo(x*T+T/2,y*T+T/2):cx.moveTo(x*T+T/2,y*T+T/2));cx.stroke()}
+if(orb.on){const s=1+Math.sin(ts/220)*.15;cx.font=(26*s)+"px serif";cx.fillText("✨",orb.x*T+T/2,orb.y*T+T/2+1)}
+const px=rx*T+T/2,py=ry*T+T/2;cx.globalAlpha=G[P.y][P.x]?.6:1;
+cx.fillStyle=speed?"#fbbf24":"#5eead4";cx.beginPath();cx.arc(px,py,T*.36,0,7);cx.fill();
+cx.fillStyle="#06201c";cx.beginPath();cx.arc(px-5,py-3,3,0,7);cx.arc(px+5,py-3,3,0,7);cx.fill();
+cx.strokeStyle="#06201c";cx.lineWidth=2;cx.beginPath();cx.arc(px,py+2,6,.2,Math.PI-.2);cx.stroke();cx.globalAlpha=1;
+cx.restore()}
+function show(html){$("oc").innerHTML=html;$("ov").style.display="flex"}
+function hide(){$("ov").style.display="none"}
+function ask(){busy=true;const q=Q[lv][Math.random()*3|0];
+const o=q[1].map((t,i)=>({t,c:i==q[2]})).sort(()=>Math.random()-.5);
+show(`<h1>✨ คำถามพิเศษ</h1><p style="color:var(--tx)">${q[0]}</p>`+o.map((a,i)=>`<button class="opt" data-i="${i}">${a.t}</button>`).join("")+`<small>ตอบถูกรับ: ${ABN[AB[lv]]}</small>`);
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const a=o[b.dataset.i];
+document.querySelectorAll(".opt").forEach((x,i)=>{x.disabled=true;x.classList.add(o[i].c?"ok":"no");if(!o[i].c&&x!==b)x.classList.remove("no")});
+if(!a.c)b.classList.add("no");
+const A=AB[lv];if(a.c){if(A=="path")path=true;if(A=="wall")ghost+=2;if(A=="speed")speed=true}
+setTimeout(()=>{show(`<h1>${a.c?"🎉 ถูกต้อง!":"😅 เสียดายจัง"}</h1><p>${a.c?"ได้รับ "+ABN[A]:"คำตอบที่ถูกคือ: "+o.find(x=>x.c).t}</p><button id="cn">เล่นต่อ</button>`);$("cn").onclick=()=>{hide();busy=false;hud();if(P.x==ex.x&&P.y==ex.y)win()}},900)})}
+function win(){busy=true;if(lv==4){done=true;stopMusic();const s=Math.round(tm/1000);
+show(`<h1>🏆 เก่งมาก ${name}!</h1><p>ผ่านครบ 5 ด่านแล้ว<br>เวลา ${s} วินาที • ก้าวเดิน ${steps}</p><button id="again">เล่นใหม่</button>`);
+$("again").onclick=()=>{hide();done=false;tm=0;startMusic();lv=0;steps=0;t0=Date.now();startLevel()}}
+else show(`<h1>✅ ผ่านด่าน ${lv+1}!</h1><p>ด่านต่อไปเขาวงกตจะซับซ้อนขึ้น</p><button id="nx">ด่านต่อไป ▶</button>`),$("nx").onclick=()=>{hide();lv++;startLevel()}}
+function begin(){name=$("name").value.trim()||"นักเดินทาง";$("start").style.display="none";$("game").style.display="block";tm=0;startMusic();lv=0;steps=0;t0=Date.now();startLevel()}
+$("ex").onclick=()=>{busy=true;keys=[];show(`<h1>ออกจากเกม?</h1><p>ความคืบหน้าของคุณจะไม่ถูกบันทึก</p><button id="exy" style="background:#ef4444;color:#fff">ออกจากเกม</button> <button id="exn" style="background:transparent;color:var(--tx);border:2px solid var(--mu)">เล่นต่อ</button>`);
+$("exn").onclick=()=>{hide();busy=false};
+$("exy").onclick=()=>{hide();stopMusic();G=null;done=false;keys=[];$("game").style.display="none";$("start").style.display="block";$("name").value="";$("name").focus()}};
+let ac,mt=0,muted=false,stp=0,nxt=0,nb;
+const fq=n=>440*2**((n-69)/12);
+function tone(n,t,d,ty,v,e){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(fq(n),t);if(e)o.frequency.exponentialRampToValueAtTime(30,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function hat(t,d,v){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=nb;f.type="highpass";f.frequency.value=6000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+d)}
+function play(i,t){if(muted)return;const b=(i>>4)&3,r=[45,41,48,43][b],m=b==0?3:4,a=[0,m,7,12][i&3];
+if(i%2==0)tone(r,t,.18,"sawtooth",.09);
+tone(r+24+a,t,.09,"square",.035);
+if(i%16==14)tone(r+31,t,.2,"square",.03);
+if(i%4==0)tone(60,t,.15,"sine",.35,1);
+if(i%8==4)hat(t,.12,.25);else if(i%2==1)hat(t,.04,.1)}
+function sched(){while(nxt<ac.currentTime+.25){play(stp,nxt);nxt+=.1;stp++}}
+function startMusic(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}ac.resume();stp=0;nxt=ac.currentTime+.05;if(!mt)mt=setInterval(sched,50)}catch(e){}}
+function stopMusic(){clearInterval(mt);mt=0}
+$("mu").onclick=()=>{muted=!muted;$("mu").textContent=muted?"🔇":"🔊"};
+$("go").onclick=begin;$("name").onkeydown=e=>{if(e.key=="Enter")begin()};
+const M={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+addEventListener("keydown",e=>{if(document.activeElement===$("name"))return;const k=M[e.key]?e.key:e.key.toLowerCase();if(!M[k])return;e.preventDefault();
+if(!keys.some(x=>x.k==k)){const v=M[k];v.k=k;keys.push(v)}});
+addEventListener("keyup",e=>{const k=M[e.key]?e.key:e.key.toLowerCase();keys=keys.filter(x=>x.k!=k)});
+requestAnimationFrame(loop);
+</script></body></html>
